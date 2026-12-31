@@ -1,0 +1,8 @@
+/data/
+node_modules/
+.expo/
+__pycache__/
+.venv/
+.env
+.env.*
+!.env.example

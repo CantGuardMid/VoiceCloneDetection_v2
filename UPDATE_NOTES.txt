@@ -1,0 +1,23 @@
+UPDATED PROTOTYPE
+
+This package updates the existing project code without replacing your trained model.
+
+Fixes included:
+1. Overall risk is a duration-weighted average across ALL audio windows.
+   One bad first window no longer makes a long call show 100% overall risk.
+2. Added flagged-duration percentage so you can see how much of the call was flagged.
+3. Speaker verification no longer treats a 98% MFCC cosine similarity as proof of identity.
+   It uses a conservative MFCC + pitch consistency check and reports PASS/FAIL per window.
+4. Final results table now explicitly contains Speaker Test and Text Test columns.
+5. Browser speech-to-text is restarted if Chrome/Edge stops it during recording and waits for
+   the final recognition result before automatic text analysis.
+6. Text analysis works on short transcripts too; short ones are marked low confidence instead
+   of silently failing.
+7. Text checker wording now clearly says it is a local heuristic, not QuillBot/GPTZero.
+
+IMPORTANT:
+- Keep your already-retrained model_store/synthetic_detector.pkl. This update package intentionally
+  does NOT include model_store so it cannot overwrite your trained model.
+- Browser automatic STT works while recording in a supported Chrome/Edge browser. An already-uploaded
+  WAV cannot be transcribed by browser SpeechRecognition; for uploaded WAVs, type/paste the transcript.
+- The speaker verifier is a lightweight prototype check, not a production biometric speaker-ID model.

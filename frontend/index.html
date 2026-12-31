@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Voice Clone Detection</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/recorder.js" defer></script>
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <div class="brand">
+        <span class="wave-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+        <span>Voice Clone Detection</span>
+      </div>
+      <div class="model-status" role="status">
+        <strong id="modelName">Connecting…</strong>
+        <span id="modelStatus"></span>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell">
+    <div class="page-intro">
+      <h1>Analyze a voice clip</h1>
+      <p>Inspect signals of synthetic speech and compare the clip with an optional reference voice.</p>
+    </div>
+
+    <div class="workspace">
+      <section class="panel audio-panel" id="analyzePanel" aria-label="Audio input">
+        <div class="drop-zone" id="audioDropZone">
+          <div class="drop-content">
+            <span class="wave-mark upload-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+            <p class="drop-title">Drop a WAV here</p>
+            <p class="drop-note">Use a voice clip of at least 0.6 seconds.</p>
+            <div class="actions drop-actions">
+              <label class="button button-pale file-picker">
+                Browse files
+                <input type="file" class="visually-hidden" id="analyzeFile" accept=".wav,audio/wav,audio/x-wav">
+              </label>
+              <button type="button" class="button button-light-outline" id="analyzeRecordBtn">
+                <span class="record-dot" aria-hidden="true"></span><span id="analyzeRecordLabel">Record audio</span>
+              </button>
+            </div>
+            <span class="recording-time" id="analyzeTimer" hidden>00:00</span>
+          </div>
+        </div>
+
+        <div id="audioPreview" class="audio-preview" hidden>
+          <audio id="clipAudio" preload="metadata" hidden></audio>
+          <div class="clip-header">
+            <strong id="analyzeSelection"></strong>
+            <button class="button button-text" id="removeAudioBtn" type="button">Remove clip</button>
+          </div>
+          <div class="player-controls">
+            <button class="button button-outline" id="playAudioBtn" type="button" disabled>Play</button>
+            <input id="seekAudio" type="range" min="0" max="1" step="0.01" value="0"
+                   aria-label="Playback position" disabled>
+            <span id="clipClock" class="clip-clock">00:00 / 00:00</span>
+          </div>
+          <p id="playbackMessage" class="feedback" role="status"></p>
+        </div>
+
+        <footer class="audio-actions">
+          <p id="analysisStatus" class="audio-status" role="status">Add a clip to continue.</p>
+          <button id="runAnalysisBtn" class="button button-primary" type="button" disabled>Analyze audio</button>
+        </footer>
+        <p id="analyzeError" class="feedback feedback-error" role="alert"></p>
+      </section>
+
+      <aside class="side-tools" aria-label="Optional checks">
+        <section class="panel side-panel" id="enrollPanel" aria-labelledby="referenceHeading">
+          <div class="section-heading">
+            <h2 id="referenceHeading">Reference voice</h2>
+            <span class="status-pill" id="statusPill">Optional</span>
+          </div>
+          <p class="hint">Add 2–5 seconds of genuine speech to compare the speaker.</p>
+          <div class="actions">
+            <label class="button button-outline file-picker">
+              Upload WAV
+              <input type="file" class="visually-hidden" id="enrollFile" accept=".wav,audio/wav,audio/x-wav">
+            </label>
+            <button id="enrollRecordBtn" class="button button-outline" type="button">Record reference</button>
+          </div>
+          <span id="enrollTimer" class="recording-time" hidden>00:00</span>
+          <p id="enrollResult" class="feedback" role="status"></p>
+          <button id="resetBtn" class="button button-text" type="button" hidden>Remove reference</button>
+        </section>
+
+        <details class="panel transcript-panel" id="textPanel">
+          <summary>
+            <span class="summary-title">Transcript phrasing</span>
+            <span id="transcriptStatus" class="status-pill" hidden></span>
+          </summary>
+          <div class="transcript-content">
+            <p class="hint">Check wording patterns in a pasted or dictated transcript.</p>
+            <label for="transcriptInput" class="visually-hidden">Transcript</label>
+            <textarea id="transcriptInput" class="transcript-box" rows="5" placeholder="Paste or type a transcript"></textarea>
+            <div class="actions">
+              <button id="checkTextBtn" class="button button-primary" type="button">Check phrasing</button>
+              <button id="sttStartBtn" class="button button-outline" type="button">Dictate</button>
+              <button id="sttStopBtn" class="button button-outline" type="button" hidden>Stop dictation</button>
+            </div>
+            <p id="sttStatus" class="feedback" role="status"></p>
+            <p id="textError" class="feedback feedback-error" role="alert"></p>
+            <div id="textResult" class="text-result" hidden>
+              <div class="text-verdict neutral" id="textVerdictBanner">
+                <strong id="textVerdictLabel"></strong>
+                <span id="textVerdictScore"></span>
+              </div>
+              <div id="breakdownBars" class="breakdown-bars"></div>
+              <p id="stockPhrasesLine" class="feedback"></p>
+            </div>
+          </div>
+        </details>
+      </aside>
+
+      <section class="panel results-panel" id="resultsPanel" aria-labelledby="resultsHeading" hidden>
+        <div class="section-heading">
+          <h2 id="resultsHeading" tabindex="-1">Analysis results</h2>
+          <span class="status-pill" id="analyzedDuration"></span>
+        </div>
+        <dl class="result-metrics">
+          <div class="metric metric-score neutral" id="verdictBanner">
+            <dt id="verdictLabel">Audio score</dt>
+            <dd><strong id="verdictScore"></strong><span> / 100</span></dd>
+          </div>
+          <div class="metric">
+            <dt>Flagged coverage</dt>
+            <dd id="flaggedCoverage"></dd>
+          </div>
+          <div class="metric">
+            <dt>Reference comparison</dt>
+            <dd id="referenceComparison"></dd>
+          </div>
+        </dl>
+
+        <section class="result-section" aria-labelledby="timelineHeading">
+          <div class="section-heading">
+            <div>
+              <h3 id="timelineHeading">Clip timeline</h3>
+              <p class="hint">Select a window to jump to that point.</p>
+            </div>
+            <button class="button button-outline" id="timelinePlayBtn" type="button" disabled>Play</button>
+          </div>
+          <div id="timeline" class="timeline" role="group" aria-label="Analysis windows"></div>
+        </section>
+
+        <figure class="result-section spectrogram">
+          <figcaption>Mel spectrogram</figcaption>
+          <img id="melspecImg" alt="Speech energy by frequency band and time">
+        </figure>
+
+        <details class="window-details">
+          <summary>Window details</summary>
+          <div class="table-scroll" tabindex="0" aria-label="Window scores table">
+            <table class="detail-table">
+              <thead>
+                <tr>
+                  <th scope="col">Window</th>
+                  <th scope="col">Synthetic signal</th>
+                  <th scope="col">Similarity</th>
+                  <th scope="col">Speaker check</th>
+                  <th scope="col">Pitch</th>
+                  <th scope="col">Level</th>
+                </tr>
+              </thead>
+              <tbody id="detailTableBody"></tbody>
+            </table>
+          </div>
+        </details>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

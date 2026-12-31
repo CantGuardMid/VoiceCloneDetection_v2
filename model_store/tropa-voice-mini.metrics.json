@@ -1,0 +1,9 @@
+{
+  "split": "testing",
+  "cutoff": 0.819,
+  "real_recordings": 544,
+  "fake_recordings": 544,
+  "false_alarms": 0,
+  "missed_clones": 0,
+  "accuracy": 1.0
+}
